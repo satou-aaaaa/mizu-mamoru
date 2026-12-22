@@ -57,12 +57,13 @@ const G = req(path.join(root, "gen.js")), ART = req(path.join(root, "art.js"));
 }
 {
   // 今日の5つ・上級の組み方（3年分）
-  const bad = [], cover = new Set();
+  const bad = [], cover = new Set(); let prevHs = [];
   const d0 = Date.parse("2026-11-17");
   for (let i = 0; i < 365 * 3; i++) {
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
     if (dl.length !== 5 || dl.map((t) => t[0]).join() !== "0,0,1,1,2" || new Set(dl.map((t) => t.split(/[:|]/)[1])).size !== 5 || dl.some((t) => !G.make(t))) bad.push(d + " 今日");
     if (hl.length !== 3 || hl.some((t) => t[0] !== "3" || !G.make(t)) || new Set(hl.map((t) => t.split(/[:|]/)[1])).size !== 3) bad.push(d + " 上級");
+    { const hs = hl.map((t) => t.split(/[:|]/)[1]); if (d > "2026-12-24" && prevHs.some((x) => hs.includes(x))) bad.push(d + " 上級が前の日と同じ場面"); prevHs = hs; }
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
     if (i < 30) [...dl, ...hl].forEach((t) => G.make(t).parts.filter((p) => p.risk).forEach((p) => cover.add(p.id)));
   }
