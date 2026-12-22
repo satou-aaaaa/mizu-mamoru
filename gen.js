@@ -209,13 +209,18 @@
   function nameOf(id, t) { return RISKS[id] ? RISKS[id].name(t) : safeName(id) || id; }
   function okOf(id) { const s = SAFE[id] || SAFE_TEXT[id] || SAFE_META[id]; return s ? s.ok : ""; }
 
+  // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
+  function hardPick(date, pool, extra, n) { const ord = (a) => a.slice().sort((x, y) => seedOf("hard-order:" + x) - seedOf("hard-order:" + y)), p = ord(pool), e = ord(extra || []); while (p.length < 2 * n && e.length) p.push(e.shift()); const s = (Math.floor(Date.parse(date) / 864e5) * n) % p.length; return Array.from({ length: Math.min(n, p.length) }, (_, i) => p[(s + i) % p.length]); }
+  // part:hardPick:end
+  // 2026-12-24 から上級の場面は前の日と重ならないよう回して選ぶ（上級が前の日と同じ種類 51%。6場面から3つをでたらめに選ぶと半分重なる）。6場面を3つずつ交代。過去の日の問題は変えない
+  const HARD_ROT_FROM = "2026-12-24";
   // 今日の5つ（やさしい2・ふつう2・むずかしい1）。場面は重ねない
   function dailyTags(date) {
     const R = rng(seedOf("day:" + date)), sc = pickN(R, SCENE_IDS, 5);
     return [0, 0, 1, 1, 2].map((lv, i) => `${lv}:${sc[i]}|${date}:d${i}`);
   }
   // 上級の3つ（危ないところ4つ・見落としやすいもの2つ以上・ヒントなし）
-  function hardTags(date) { const R = rng(seedOf("hard:" + date)), sc = pickN(R, SCENE_IDS, 3); return sc.map((s, i) => `3:${s}|${date}:h${i}`); }
+  function hardTags(date) { const R = rng(seedOf("hard:" + date)), sc = date >= HARD_ROT_FROM ? hardPick(date, SCENE_IDS, [], 3) : pickN(R, SCENE_IDS, 3); return sc.map((s, i) => `3:${s}|${date}:h${i}`); }
 
   const MIZU = { LV, SRC, RISKS, RISK_IDS, SAFE, SAFE_TEXT, SAFE_META, SCENES, SCENE_IDS, SHAPE, CONFLICTS, clash, RIVERS, BEACHES, GIVEN, seedOf, rng, make, nameOf, okOf, dailyTags, hardTags, pickN };
   if (typeof module !== "undefined" && module.exports) module.exports = MIZU; else root.MIZU = MIZU;
